@@ -1,7 +1,7 @@
-# Implementation Plan — Halden Trail (v1)
+# Implementation Plan — Halden Trail (v2)
 
-- **Issue:** #0001
-- **Order:** `halden-order-1` (`new_product`)
+- **Issue:** #0002
+- **Order:** `halden-change-1` (`change`)
 - **Delivery Kinds:** ticket.created, approval.decided
 
 ## Components
@@ -23,3 +23,4 @@
 - **R10** (approval): Approval
 - **R11** (escalation): Hand to a person
 - **R12** (calculation): Kits
+- **CHG-v2** (eligibility): Change order halden-change-1

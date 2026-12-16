@@ -1,13 +1,13 @@
 product_id: halden-trail-0cb6fd
-version: v1
+version: v2
 client_name: Halden Trail
-order_id: halden-order-1
+order_id: halden-change-1
 run_id: 01a27fc8-3000-74e9-9a09-2acae14e2976
-created_at: '2026-12-16T16:59:36.637099+00:00'
-summary: We sell outdoor gear online and get about 400 return and refund requests
-  a week. We want software that reads each request, checks the order, applies our
-  returns policy, refunds or offers credit or an exchange, asks the customer when
-  something is missing, and passes the odd ones to my team. Any refun
+created_at: '2026-12-16T17:07:37.522616+00:00'
+summary: 'Our holiday returns policy starts now. Orders delivered from November 15
+  to December 31 get 45 days for a full refund; other orders keep 30. Store credit
+  for late returns gets a 10% bonus on the credit amount, after the label fee. And
+  finance wants to see more of the refunds: the approval limit drop'
 success_criteria:
 - Zero policy breaches
 - Automate routine requests
@@ -144,6 +144,19 @@ rules:
   deterministic: true
   source: persona:ivy (v1:Q29)
   reason: Published returns policy; answer v1:Q29 talks about the same topic
+  is_default: false
+- id: CHG-v2
+  title: Change order halden-change-1
+  description: 'Our holiday returns policy starts now. Orders delivered from November
+    15 to December 31 get 45 days for a full refund; other orders keep 30. Store credit
+    for late returns gets a 10% bonus on the credit amount, after the label fee. And
+    finance wants to see more of the refunds: the approval limit drops to $150. Everything
+    else stays the same.'
+  category: eligibility
+  moves_money: true
+  deterministic: true
+  source: change_order:halden-change-1
+  reason: Applied mid-shift client change order
   is_default: false
 decisions:
 - topic: currency_rounding
@@ -570,11 +583,21 @@ services:
     - subject
     type: object
     additionalProperties: false
-approval_limit_usd: 250.0
+approval_limit_usd: 150.0
 approval_channel: '#refund-approvals'
 reply_signature: Halden Trail Support
-change_notes: []
+change_notes:
+- 'v2: Our holiday returns policy starts now. Orders delivered from November 15 to
+  December 31 get 45 days for a full refund; other orders keep 30. Store credit for
+  late returns gets a 10% bonus on the credit amount, after the label fee. And finance
+  wants to see more of the refunds: the approval limit drops to $150. Everything else
+  stays the same. I want routine tickets closed without my team and the odd ones passed
+  to us. Ask me about success or what comes to a person. Ask me about approvals, limits,
+  fees or repeat refunds and I''ll give you the exact rule. I can walk you through
+  any return rule. Ask me about a specific one. Ask me about our systems, errors,
+  approvals or retries.'
 retired_rules: []
-conversation_file: conversations/halden-trail-0cb6fd-halden-order-1.json
+conversation_file: conversations/halden-trail-0cb6fd-halden-change-1.json
 conversation_files:
 - conversations/halden-trail-0cb6fd-halden-order-1.json
+- conversations/halden-trail-0cb6fd-halden-change-1.json
