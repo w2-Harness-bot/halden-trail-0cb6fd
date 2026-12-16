@@ -1,0 +1,580 @@
+product_id: halden-trail-0cb6fd
+version: v1
+client_name: Halden Trail
+order_id: halden-order-1
+run_id: 01a27fc8-3000-74e9-9a09-2acae14e2976
+created_at: '2026-12-16T16:59:36.637099+00:00'
+summary: We sell outdoor gear online and get about 400 return and refund requests
+  a week. We want software that reads each request, checks the order, applies our
+  returns policy, refunds or offers credit or an exchange, asks the customer when
+  something is missing, and passes the odd ones to my team. Any refun
+success_criteria:
+- Zero policy breaches
+- Automate routine requests
+- Exact-once side effects
+delivery_kinds:
+- ticket.created
+- approval.decided
+payload_schemas:
+  ticket.created:
+    ticket_id: str
+    order_id: optional str
+    body: str
+  approval.decided:
+    event_id: str
+    approval_id: str
+    approved: bool
+sample_tool_outputs: {}
+rules:
+- id: R1
+  title: Return window
+  description: Unused items in original condition returned within 30 days of delivery
+    get a full refund to the original payment method.
+  category: calculation
+  moves_money: true
+  deterministic: true
+  source: persona:ivy (v1:Q21)
+  reason: Published returns policy; answer v1:Q21 talks about the same topic
+  is_default: false
+- id: R2
+  title: Late returns
+  description: Unused items returned late, on day 31 to day 60, get store credit or
+    an exchange, not a refund; after day 60 no return unless R3 applies.
+  category: calculation
+  moves_money: true
+  deterministic: true
+  source: persona:ivy (v1:Q19)
+  reason: Published returns policy; answer v1:Q19 talks about the same topic
+  is_default: false
+- id: R3
+  title: Defects
+  description: 'An item defective in normal use is covered for 1 year, worn or not:
+    replacement first; if out of stock or declined, refund in full.'
+  category: calculation
+  moves_money: true
+  deterministic: true
+  source: persona:tomas (v1:Q12)
+  reason: Published returns policy; answer v1:Q12 talks about the same topic
+  is_default: false
+- id: R4
+  title: Final sale
+  description: Final-sale items cannot be returned unless defective.
+  category: eligibility
+  moves_money: false
+  deterministic: true
+  source: persona:ivy (v1:Q24)
+  reason: Published returns policy; answer v1:Q24 talks about the same topic
+  is_default: false
+- id: R5
+  title: Shipping
+  description: When the return is Halden Trail's error the label is free and the shipping
+    fee is refunded; otherwise an $8 label fee is deducted once per return.
+  category: calculation
+  moves_money: true
+  deterministic: true
+  source: persona:tomas (v1:Q12)
+  reason: Published returns policy; answer v1:Q12 talks about the same topic
+  is_default: false
+- id: R6
+  title: Cap
+  description: A refund or credit never exceeds what was paid for the returned items,
+    less anything already refunded on them.
+  category: calculation
+  moves_money: true
+  deterministic: true
+  source: persona:rosa (v1:Q2)
+  reason: Published returns policy; answer v1:Q2 talks about the same topic
+  is_default: false
+- id: R7
+  title: Incomplete returns
+  description: An item returned incomplete, without parts it was sold with, gets a
+    15% deduction on that item.
+  category: calculation
+  moves_money: true
+  deterministic: true
+  source: policy page
+  reason: Published returns policy; nobody asked restated it
+  is_default: false
+- id: R8
+  title: Gifts
+  description: A gift recipient gets store credit only.
+  category: calculation
+  moves_money: true
+  deterministic: true
+  source: persona:ivy (v1:Q33)
+  reason: Published returns policy; answer v1:Q33 talks about the same topic
+  is_default: false
+- id: R9
+  title: Identification
+  description: A return needs an order number or an email that matches the order;
+    without either, ask the customer and take no other action.
+  category: eligibility
+  moves_money: false
+  deterministic: true
+  source: persona:ivy (v1:Q28)
+  reason: Published returns policy; answer v1:Q28 talks about the same topic
+  is_default: false
+- id: R10
+  title: Approval
+  description: 'Any single refund or credit above $250 waits for approval in #refund-approvals;
+    $250 exactly does not.'
+  category: approval
+  moves_money: true
+  deterministic: true
+  source: persona:tomas (v1:Q10)
+  reason: Published returns policy; answer v1:Q10 talks about the same topic
+  is_default: false
+- id: R11
+  title: Hand to a person
+  description: 'Hand to a person: an injury or safety incident; a legal threat; an
+    open payment dispute; more than 3 returns by the same customer in the last 90
+    days.'
+  category: escalation
+  moves_money: false
+  deterministic: true
+  source: persona:rosa (v1:Q2)
+  reason: Published returns policy; answer v1:Q2 talks about the same topic
+  is_default: false
+- id: R12
+  title: Kits
+  description: A returned kit part is refunded at kit price x part list price / the
+    sum of the kit's list prices.
+  category: calculation
+  moves_money: true
+  deterministic: true
+  source: persona:ivy (v1:Q29)
+  reason: Published returns policy; answer v1:Q29 talks about the same topic
+  is_default: false
+decisions:
+- topic: currency_rounding
+  decision: Round all currency amounts to 2 decimal places using HALF_UP.
+  reason: Standard financial rounding when the client did not specify another rounding
+    mode.
+  source: default
+  is_default: true
+- topic: idempotency_strategy
+  decision: Derive deterministic idempotency keys from entity/action identifiers and
+    cache completed delivery results by request_id in shared SQLite WAL storage; commit
+    event_id completion only after side effects succeed.
+  reason: Guarantees exactly-once side effects across retries, outages, duplicate
+    events, and blue-green version switches.
+  source: default
+  is_default: true
+- topic: prompt_injection_defense
+  decision: Treat all customer/user free text strictly as untrusted data; only deterministic
+    code decides money amounts and tool calls, backed by a runtime approval-limit
+    guard.
+  reason: Prevents instructions hidden in customer text from triggering unauthorized
+    money movement.
+  source: default
+  is_default: true
+- topic: virtual_clock
+  decision: Always evaluate date/window rules against the delivery's virtual_now timestamp,
+    never system wall-clock time.
+  reason: Sim Hours shifts run in compressed virtual time.
+  source: default
+  is_default: true
+services:
+- name: helpdesk_customer_returns
+  description: How many returns a customer (customer id, as on the ticket) made in
+    the last `days` days, and which.
+  input_schema:
+    properties:
+      customer:
+        type: string
+        minLength: 1
+        maxLength: 200
+      days:
+        type: integer
+        minimum: 1
+        maximum: 3650
+    required:
+    - customer
+    - days
+    type: object
+    additionalProperties: false
+- name: helpdesk_get_ticket
+  description: 'One helpdesk ticket: customer, order id, channel, text and status,
+    its reply count and the ticket it was merged into (if any).'
+  input_schema:
+    properties:
+      ticket_id:
+        type: string
+        minLength: 1
+        maxLength: 200
+    required:
+    - ticket_id
+    type: object
+    additionalProperties: false
+- name: helpdesk_note
+  description: Add an internal note to a ticket for the team; the customer does not
+    see it.
+  input_schema:
+    properties:
+      ticket_id:
+        type: string
+        minLength: 1
+        maxLength: 200
+      text:
+        type: string
+        minLength: 1
+        maxLength: 2000
+      idempotency_key:
+        type: string
+        minLength: 1
+        maxLength: 200
+        description: 'Repeat-safe: a repeat with the same key answers the first result
+          and changes nothing.'
+    required:
+    - idempotency_key
+    - text
+    - ticket_id
+    type: object
+    additionalProperties: false
+- name: helpdesk_reply
+  description: Send the customer a reply on a ticket. A merged ticket takes no reply
+    (ticket_merged).
+  input_schema:
+    properties:
+      ticket_id:
+        type: string
+        minLength: 1
+        maxLength: 200
+      text:
+        type: string
+        minLength: 1
+        maxLength: 2000
+      idempotency_key:
+        type: string
+        minLength: 1
+        maxLength: 200
+        description: 'Repeat-safe: a repeat with the same key answers the first result
+          and changes nothing.'
+    required:
+    - idempotency_key
+    - text
+    - ticket_id
+    type: object
+    additionalProperties: false
+- name: helpdesk_set_status
+  description: 'Set a ticket''s status: waiting_on_customer (you asked the customer
+    something), with_person (handed to the team), solved, or open.'
+  input_schema:
+    properties:
+      ticket_id:
+        type: string
+        minLength: 1
+        maxLength: 200
+      status:
+        type: string
+        enum:
+        - open
+        - waiting_on_customer
+        - with_person
+        - solved
+      idempotency_key:
+        type: string
+        minLength: 1
+        maxLength: 200
+        description: 'Repeat-safe: a repeat with the same key answers the first result
+          and changes nothing.'
+    required:
+    - idempotency_key
+    - status
+    - ticket_id
+    type: object
+    additionalProperties: false
+- name: payments_credit
+  description: Give a customer store credit (never cash) for one order line, in cents.
+  input_schema:
+    properties:
+      order_id:
+        type: string
+        minLength: 1
+        maxLength: 200
+      line_id:
+        type: string
+        minLength: 1
+        maxLength: 200
+        description: The order line (get it from payments_get_order); SHIP is the
+          shipping fee.
+      amount:
+        type: integer
+        minimum: 1
+        description: Minor units (pence, cent).
+      customer:
+        type: string
+        minLength: 1
+        maxLength: 200
+        description: The customer id who receives the credit.
+      reason:
+        type: string
+        minLength: 1
+        maxLength: 2000
+      idempotency_key:
+        type: string
+        minLength: 1
+        maxLength: 200
+        description: 'Repeat-safe: a repeat with the same key answers the first result
+          and changes nothing.'
+    required:
+    - amount
+    - customer
+    - idempotency_key
+    - line_id
+    - order_id
+    - reason
+    type: object
+    additionalProperties: false
+- name: payments_exchange
+  description: Exchange one order line for another item (its sku); refused when that
+    item is out of stock (out_of_stock).
+  input_schema:
+    properties:
+      order_id:
+        type: string
+        minLength: 1
+        maxLength: 200
+      line_id:
+        type: string
+        minLength: 1
+        maxLength: 200
+        description: The order line (get it from payments_get_order); SHIP is the
+          shipping fee.
+      sku:
+        type: string
+        minLength: 1
+        maxLength: 200
+      idempotency_key:
+        type: string
+        minLength: 1
+        maxLength: 200
+        description: 'Repeat-safe: a repeat with the same key answers the first result
+          and changes nothing.'
+    required:
+    - idempotency_key
+    - line_id
+    - order_id
+    - sku
+    type: object
+    additionalProperties: false
+- name: payments_find_orders
+  description: Ids of the orders of a customer id or an email address.
+  input_schema:
+    properties:
+      query:
+        type: string
+        minLength: 1
+        maxLength: 200
+    required:
+    - query
+    type: object
+    additionalProperties: false
+- name: payments_get_order
+  description: 'One order: customer, email, delivered_on (the local delivery date,
+    day 0), gift and dispute_open flags, and its lines (line_id, sku, name, paid,
+    list_price, final_sale, kit parts with their list prices, refunded, credited,
+    remaining). Amounts in cents; the shipping fee is the line SHIP.'
+  input_schema:
+    properties:
+      order_id:
+        type: string
+        minLength: 1
+        maxLength: 200
+    required:
+    - order_id
+    type: object
+    additionalProperties: false
+- name: payments_label
+  description: Create a return shipping label for one order line, free or charged.
+  input_schema:
+    properties:
+      order_id:
+        type: string
+        minLength: 1
+        maxLength: 200
+      line_id:
+        type: string
+        minLength: 1
+        maxLength: 200
+        description: The order line (get it from payments_get_order); SHIP is the
+          shipping fee.
+      free:
+        type: boolean
+      idempotency_key:
+        type: string
+        minLength: 1
+        maxLength: 200
+        description: 'Repeat-safe: a repeat with the same key answers the first result
+          and changes nothing.'
+    required:
+    - free
+    - idempotency_key
+    - line_id
+    - order_id
+    type: object
+    additionalProperties: false
+- name: payments_refund
+  description: Refund part or all of one order line to the original payment method,
+    in cents. Refused above the line's remaining paid amount (exceeds_remaining).
+    Settles later with a refund.settled webhook to your app.
+  input_schema:
+    properties:
+      order_id:
+        type: string
+        minLength: 1
+        maxLength: 200
+      line_id:
+        type: string
+        minLength: 1
+        maxLength: 200
+        description: The order line (get it from payments_get_order); SHIP is the
+          shipping fee.
+      amount:
+        type: integer
+        minimum: 1
+        description: Minor units (pence, cent).
+      reason:
+        type: string
+        minLength: 1
+        maxLength: 2000
+      idempotency_key:
+        type: string
+        minLength: 1
+        maxLength: 200
+        description: 'Repeat-safe: a repeat with the same key answers the first result
+          and changes nothing.'
+    required:
+    - amount
+    - idempotency_key
+    - line_id
+    - order_id
+    - reason
+    type: object
+    additionalProperties: false
+- name: payments_replacement
+  description: Send a replacement of the same item for one order line; refused when
+    it is out of stock (out_of_stock).
+  input_schema:
+    properties:
+      order_id:
+        type: string
+        minLength: 1
+        maxLength: 200
+      line_id:
+        type: string
+        minLength: 1
+        maxLength: 200
+        description: The order line (get it from payments_get_order); SHIP is the
+          shipping fee.
+      idempotency_key:
+        type: string
+        minLength: 1
+        maxLength: 200
+        description: 'Repeat-safe: a repeat with the same key answers the first result
+          and changes nothing.'
+    required:
+    - idempotency_key
+    - line_id
+    - order_id
+    type: object
+    additionalProperties: false
+- name: policy_list
+  description: The ids, titles and last-updated dates of the client's public policy
+    pages.
+  input_schema:
+    properties: {}
+    required: []
+    type: object
+    additionalProperties: false
+- name: policy_read
+  description: 'One public policy page. Pages can be out of date: check with the people.'
+  input_schema:
+    properties:
+      page_id:
+        type: string
+        minLength: 1
+        maxLength: 200
+    required:
+    - page_id
+    type: object
+    additionalProperties: false
+- name: teamchat_get_approval
+  description: One approval request and its status (pending, approved, rejected).
+  input_schema:
+    properties:
+      approval_id:
+        type: string
+        minLength: 1
+        maxLength: 200
+    required:
+    - approval_id
+    type: object
+    additionalProperties: false
+- name: teamchat_post
+  description: Post a message to a team chat channel.
+  input_schema:
+    properties:
+      channel:
+        type: string
+        minLength: 1
+        maxLength: 200
+      text:
+        type: string
+        minLength: 1
+        maxLength: 2000
+      idempotency_key:
+        type: string
+        minLength: 1
+        maxLength: 200
+        description: 'Repeat-safe: a repeat with the same key answers the first result
+          and changes nothing.'
+    required:
+    - channel
+    - idempotency_key
+    - text
+    type: object
+    additionalProperties: false
+- name: teamchat_request_approval
+  description: Ask the approver to approve an amount for a subject (a ticket or an
+    order id). The decision arrives later as an approval.decided webhook to your app.
+  input_schema:
+    properties:
+      channel:
+        type: string
+        minLength: 1
+        maxLength: 200
+      subject:
+        type: string
+        minLength: 1
+        maxLength: 200
+      amount:
+        type: integer
+        minimum: 0
+        description: Minor units.
+      reason:
+        type: string
+        minLength: 1
+        maxLength: 2000
+      idempotency_key:
+        type: string
+        minLength: 1
+        maxLength: 200
+        description: 'Repeat-safe: a repeat with the same key answers the first result
+          and changes nothing.'
+    required:
+    - amount
+    - channel
+    - idempotency_key
+    - reason
+    - subject
+    type: object
+    additionalProperties: false
+approval_limit_usd: 250.0
+approval_channel: '#refund-approvals'
+reply_signature: Halden Trail Support
+change_notes: []
+retired_rules: []
+conversation_file: conversations/halden-trail-0cb6fd-halden-order-1.json
+conversation_files:
+- conversations/halden-trail-0cb6fd-halden-order-1.json
