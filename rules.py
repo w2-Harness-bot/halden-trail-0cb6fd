@@ -1,4 +1,4 @@
-"""Deterministic policy engine for Halden Trail (v1)."""
+"""Deterministic policy engine for Halden Trail (v2)."""
 
 from __future__ import annotations
 
@@ -8,22 +8,22 @@ from decimal import Decimal, ROUND_HALF_UP
 from typing import Any
 
 POLICY_CONFIG = {
-    "version": 'v1',
+    "version": 'v2',
     "standard_return_days": 30,
-    "holiday_return_days": 30,
+    "holiday_return_days": 45,
     "holiday_start": (11, 15),
     "holiday_end": (12, 31),
     "late_return_max_days": 60,
     "defect_days": 365,
     "label_fee": Decimal("8.00"),
     "incomplete_deduction_rate": Decimal("0.15"),
-    "late_credit_bonus_rate": Decimal("0.00"),
-    "approval_limit": Decimal("250.00"),
+    "late_credit_bonus_rate": Decimal("0.10"),
+    "approval_limit": Decimal("150.00"),
     "approval_channel": '#refund-approvals',
     "max_returns_90d": 3,
     "reply_signature": 'Halden Trail Support',
 }
-PREVIOUS_POLICY: dict[str, Any] | None = None
+PREVIOUS_POLICY: dict[str, Any] | None = {**POLICY_CONFIG, "version": "v1", "holiday_return_days": 30, "late_credit_bonus_rate": Decimal("0"), "approval_limit": Decimal("250")}
 
 
 def money(val: Any) -> Decimal:

@@ -2,7 +2,7 @@
   "issue_id": "0002",
   "title": "change: Halden Trail v2",
   "body": "Order: halden-change-1\nRun: 01a27fc8-3000-74e9-9a09-2acae14e2976\n\nSummary:\nOur holiday returns policy starts now. Orders delivered from November 15 to December 31 get 45 days for a full refund; other orders keep 30. Store credit for late returns gets a 10% bonus on the credit amount, after the label fee. And finance wants to see more of the refunds: the approval limit drop\n\nRules count: 13\nDelivery kinds: ticket.created, approval.decided\n",
-  "status": "open",
+  "status": "implemented",
   "labels": [
     "change",
     "v2"

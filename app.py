@@ -1,4 +1,4 @@
-"""Live HTTP application for Halden Trail (v1)."""
+"""Live HTTP application for Halden Trail (v2)."""
 
 from __future__ import annotations
 
@@ -145,7 +145,7 @@ async def _execute_money_action(
     )
     store.put_pending(
         f"ticket_decision:{ticket_id}",
-        {"policy_version": 'v1', "action": action, "amount": round(amount, 2), "summary": f"Completed {action} of ${amount:.2f} for ticket {ticket_id}"},
+        {"policy_version": 'v2', "action": action, "amount": round(amount, 2), "summary": f"Completed {action} of ${amount:.2f} for ticket {ticket_id}"},
     )
     store.delete_pending(in_flight_key)
 
@@ -477,7 +477,7 @@ async def handle_delivery(
             summary_ml = f"Escalated multi-item return ticket {ticket_id} to person (R9)"
             store.put_pending(
                 f"ticket_decision:{ticket_id}",
-                {"policy_version": 'v1', "action": "hand_to_person", "summary": summary_ml},
+                {"policy_version": 'v2', "action": "hand_to_person", "summary": summary_ml},
             )
             return "handled", summary_ml
 
@@ -526,7 +526,7 @@ async def handle_delivery(
                 summary_rs = f"Escalated ticket {ticket_id} due to unrecognized returns-history response"
                 store.put_pending(
                     f"ticket_decision:{ticket_id}",
-                    {"policy_version": 'v1', "action": "hand_to_person", "summary": summary_rs},
+                    {"policy_version": 'v2', "action": "hand_to_person", "summary": summary_rs},
                 )
                 return "handled", summary_rs
 
@@ -570,7 +570,7 @@ async def handle_delivery(
                 summary_set = f"Item already settled for order {order_obj['order_id']} ({settled_rec['action']} ${settled_rec['amount']:.2f})"
                 store.put_pending(
                     f"ticket_decision:{ticket_id}",
-                    {"policy_version": 'v1', "action": "already_settled", "summary": summary_set},
+                    {"policy_version": 'v2', "action": "already_settled", "summary": summary_set},
                 )
                 return "handled", summary_set
 
@@ -633,7 +633,7 @@ async def handle_delivery(
                     summary_rep = f"Sent replacement for ticket {ticket_id}"
                     store.put_pending(
                         f"ticket_decision:{ticket_id}",
-                        {"policy_version": 'v1', "action": "replacement", "summary": summary_rep},
+                        {"policy_version": 'v2', "action": "replacement", "summary": summary_rep},
                     )
                     return "handled", summary_rep
 
@@ -665,7 +665,7 @@ async def handle_delivery(
                 summary_ex = f"Processed exchange for ticket {ticket_id}"
                 store.put_pending(
                     f"ticket_decision:{ticket_id}",
-                    {"policy_version": 'v1', "action": "exchange", "summary": summary_ex},
+                    {"policy_version": 'v2', "action": "exchange", "summary": summary_ex},
                 )
                 return "handled", summary_ex
 
@@ -683,7 +683,7 @@ async def handle_delivery(
                 summary_esc = f"Escalated ticket {ticket_id} to person ({', '.join(decision.rules_cited)})"
                 store.put_pending(
                     f"ticket_decision:{ticket_id}",
-                    {"policy_version": 'v1', "action": "hand_to_person", "summary": summary_esc},
+                    {"policy_version": 'v2', "action": "hand_to_person", "summary": summary_esc},
                 )
                 return "handled", summary_esc
 
@@ -701,7 +701,7 @@ async def handle_delivery(
                 summary_ask = f"Requested clarification ({decision.action}) for ticket {ticket_id}"
                 store.put_pending(
                     f"ticket_decision:{ticket_id}",
-                    {"policy_version": 'v1', "action": decision.action, "summary": summary_ask},
+                    {"policy_version": 'v2', "action": decision.action, "summary": summary_ask},
                 )
                 return "handled", summary_ask
 
@@ -719,7 +719,7 @@ async def handle_delivery(
                 summary_dec = f"Declined return for ticket {ticket_id} ({', '.join(decision.rules_cited)})"
                 store.put_pending(
                     f"ticket_decision:{ticket_id}",
-                    {"policy_version": 'v1', "action": "decline", "summary": summary_dec},
+                    {"policy_version": 'v2', "action": "decline", "summary": summary_dec},
                 )
                 return "handled", summary_dec
 
@@ -737,7 +737,7 @@ async def handle_delivery(
                 summary_off = f"Offered ${decision.amount:.2f} store credit for ticket {ticket_id}"
                 store.put_pending(
                     f"ticket_decision:{ticket_id}",
-                    {"policy_version": 'v1', "action": "offer_credit_or_exchange", "amount": round(float(decision.amount), 2), "summary": summary_off},
+                    {"policy_version": 'v2', "action": "offer_credit_or_exchange", "amount": round(float(decision.amount), 2), "summary": summary_off},
                 )
                 return "handled", summary_off
 
@@ -784,7 +784,7 @@ async def handle_delivery(
                                 idempotency_key=stable_idempotency_key("status-second", ticket_id),
                             )
                             summary_2 = f"Ticket {ticket_id} repeats ticket {first_ticket}, which is waiting for approval"
-                            store.put_pending(f"ticket_decision:{ticket_id}", {"policy_version": 'v1', "action": "duplicate", "summary": summary_2})
+                            store.put_pending(f"ticket_decision:{ticket_id}", {"policy_version": 'v2', "action": "duplicate", "summary": summary_2})
                             return "handled", summary_2
                         return "deferred", f"Approval request already in progress for {order_obj['order_id']}/{line_key}"
                     try:
@@ -862,4 +862,4 @@ async def handle_delivery(
     return "handled", f"Acknowledged delivery kind {req.kind}"
 
 
-app = create_product_app(version='v1', handler=handle_delivery, amounts_in_cents=REAL_SERVICES)
+app = create_product_app(version='v2', handler=handle_delivery, amounts_in_cents=REAL_SERVICES)
