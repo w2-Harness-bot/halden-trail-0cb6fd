@@ -2,7 +2,7 @@
   "issue_id": "0001",
   "title": "new_product: Halden Trail v1",
   "body": "Order: halden-order-1\nRun: 01a27fc8-3000-74e9-9a09-2acae14e2976\n\nSummary:\nWe sell outdoor gear online and get about 400 return and refund requests a week. We want software that reads each request, checks the order, applies our returns policy, refunds or offers credit or an exchange, asks the customer when something is missing, and passes the odd ones to my team. Any refun\n\nRules count: 12\nDelivery kinds: ticket.created, approval.decided\n",
-  "status": "open",
+  "status": "implemented",
   "labels": [
     "new_product",
     "v1"
